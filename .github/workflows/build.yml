@@ -158,6 +158,11 @@ jobs:
             Copy-Item $clientDll.FullName "dist/brownturbo-extendedveh.asi" -Force
           }
         }
+        # Client runtime DLLs (zlib etc.) that the ASI needs next to it
+        New-Item -ItemType Directory -Force -Path "dist/client-runtime"
+        Get-ChildItem -Path "Client/bin", "build/Client" -Filter "*.dll" -Recurse -ErrorAction SilentlyContinue |
+          Where-Object { $_.Name -notlike "*brownturbo-extendedveh*" -and $_.Name -notlike "*extended-vehicles*" } |
+          ForEach-Object { Copy-Item $_.FullName "dist/client-runtime/" -Force }
         # Find server DLL
         $serverDll = Get-ChildItem -Path "Server", "build/Server" -Filter "*extended-vehicles*.dll" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($serverDll) {
@@ -168,7 +173,9 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: BrownTurbo-ExtendedVeh-Win32-ASI-${{ matrix.build-type }}
-        path: dist/brownturbo-extendedveh.asi
+        path: |
+          dist/brownturbo-extendedveh.asi
+          dist/client-runtime/*.dll
         if-no-files-found: error
 
     - name: Upload Windows Server Artifact (DLL)
